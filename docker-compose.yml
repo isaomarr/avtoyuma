@@ -1,0 +1,22 @@
+name: avtoyuma
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: avtoyuma
+      POSTGRES_PASSWORD: avtoyuma
+      POSTGRES_DB: avtoyuma
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db:/db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U avtoyuma -d avtoyuma"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:
