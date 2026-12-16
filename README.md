@@ -4,7 +4,7 @@ Avtoyuma məntəqələrində boksun (yuma yerinin) saatını onlayn rezerv etmə
 
 API xəritəsi: [API.md](API.md) · Domen forması: [DOMEN.md](DOMEN.md)
 
-Stack: Node.js 24 · Express 5 · PostgreSQL 18 (Docker Compose) · `pg` · TypeScript (yalnız `src/types`).
+Stack: Node.ts 24 · Express 5 · PostgreSQL 18 (Docker Compose) · `pg` · TypeScript 7 (`tsc`, `tsx`).
 
 ## İşə salmaq
 
@@ -22,9 +22,13 @@ DB portu **5434**, API portu **3001** — EventHub (5432, 3000) və Windows-dak�
 
 | Komanda | Nə edir |
 |---|---|
-| `npm run dev` | serveri işə salır, fayl dəyişəndə yenidən başladır |
-| `npm start` | serveri işə salır |
-| `npm run typecheck` | `src/types/*.ts` tiplərini yoxlayır |
+| `npm run dev` | `tsx watch` — serveri işə salır, fayl dəyişəndə yenidən başladır (tipləri yoxlamır) |
+| `npm run typecheck` | `tsc --noEmit` — `src` və `scripts` tiplərini yoxlayır |
+| `npm run build` | `tsc` → `dist/*.js` |
+| `npm start` | `node dist/app.js` — əvvəl `npm run build` |
+| `npm run report` | `scripts/report.ts` — API-dən hesabat (server açıq olmalıdır) |
+| `npx tsx scripts/find.ts 2` | `Repository<T>` ilə id-yə görə axtarış |
+| `node check-crud.mjs` | Checkpoint 1 — 6 PASS |
 | `npm run db:reset` | `db/schema.sql` + `db/seed.sql` |
 | `npm run db:psql` | DB-yə psql ilə qoşulur |
 
@@ -32,24 +36,31 @@ DB portu **5434**, API portu **3001** — EventHub (5432, 3000) və Windows-dak�
 
 ```
 src/
-  app.js                       — Express app, router-lər, middleware sırası
-  db/pool.js                   — Postgres Pool (.env → DATABASE_URL)
-  routes/washesRouter.js       — /washes və /washes/:id/bookings
-  routes/bookingsRouter.js     — /bookings/:id
-  controllers/washesController.js
-  controllers/bookingsController.js
-  middleware/logger.js         — hər request-i consola yazır
-  middleware/validateId.js     — /:id rəqəm deyilsə 400
-  middleware/validateWash.js        — POST /washes body-si
-  middleware/validateWashPatch.js   — PATCH /washes/:id body-si
-  middleware/validateBooking.js     — POST /washes/:id/bookings body-si
-  middleware/validateBookingPatch.js — PATCH /bookings/:id body-si
-  middleware/notFound.js       — olmayan route → 404
-  middleware/errorHandler.js   — səhv JSON → 400, qalan xətalar → 500
-  types/wash.ts, booking.ts    — API cavablarının tipləri (TS)
+  app.ts                       — Express app, router-lər, middleware sırası
+  db/pool.ts                   — Postgres Pool (.env → DATABASE_URL)
+  routes/washesRouter.ts       — /washes və /washes/:id/bookings
+  routes/bookingsRouter.ts     — /bookings/:id
+  controllers/washesController.ts
+  controllers/bookingsController.ts
+  middleware/logger.ts         — hər request-i consola yazır
+  middleware/validateId.ts     — /:id rəqəm deyilsə 400
+  middleware/validateWash.ts        — POST /washes body-si
+  middleware/validateWashPatch.ts   — PATCH /washes/:id body-si
+  middleware/validateBooking.ts     — POST /washes/:id/bookings body-si
+  middleware/validateBookingPatch.ts — PATCH /bookings/:id body-si
+  middleware/notFound.ts       — olmayan route → 404
+  middleware/errorHandler.ts   — səhv JSON → 400, qalan xətalar → 500
+  types/wash.ts, booking.ts    — API cavablarının tipləri
 db/
   schema.sql                   — washes, bookings + slot qaydası (unique index)
   seed.sql                     — 4 məntəqə, 5 rezerv
+  queries.sql                  — Dərs 8 SELECT/INSERT/UPDATE/DELETE
+scripts/
+  washesApi.ts                 — request<T>: bütün API request-ləri
+  repository.ts                — Repository<T extends { id: number }>
+  report.ts, find.ts
+postman/                       — Postman collection
+check-crud.mjs                 — Checkpoint 1
 ```
 
 ## Hazır endpoint-lər

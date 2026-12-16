@@ -1,8 +1,10 @@
+import type { NextFunction, Request, Response } from "express";
+
 const SERVICES = ["EXTERIOR", "FULL", "INTERIOR"];
 
-export function validateBooking(req, res, next) {
+export function validateBooking(req: Request, res: Response, next: NextFunction): void {
   const { box, startsAt, carPlate, service, price } = req.body;
-  const errors = [];
+  const errors: string[] = [];
 
   if (!Number.isInteger(box) || box < 1) {
     errors.push("box must be a positive integer");
@@ -27,7 +29,8 @@ export function validateBooking(req, res, next) {
   }
 
   if (errors.length > 0) {
-    return res.status(400).json({ error: "Validation failed", details: errors });
+    res.status(400).json({ error: "Validation failed", details: errors });
+    return;
   }
 
   next();

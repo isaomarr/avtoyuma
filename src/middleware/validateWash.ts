@@ -1,8 +1,10 @@
+import type { NextFunction, Request, Response } from "express";
+
 const STATUSES = ["PENDING", "ACTIVE", "BLOCKED"];
 
-export function validateWash(req, res, next) {
+export function validateWash(req: Request, res: Response, next: NextFunction): void {
   const { name, city, address, boxCount, status } = req.body;
-  const errors = [];
+  const errors: string[] = [];
 
   if (typeof name !== "string" || name.trim() === "") {
     errors.push("name is required");
@@ -25,7 +27,8 @@ export function validateWash(req, res, next) {
   }
 
   if (errors.length > 0) {
-    return res.status(400).json({ error: "Validation failed", details: errors });
+    res.status(400).json({ error: "Validation failed", details: errors });
+    return;
   }
 
   next();

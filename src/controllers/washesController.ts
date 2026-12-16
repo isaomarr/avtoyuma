@@ -1,14 +1,15 @@
+import type { Request, Response } from "express";
 import { pool } from "../db/pool.js";
 
 const COLUMNS = `id, name, city, address, box_count AS "boxCount", status`;
 
 // GET /washes — yalnız ACTIVE məntəqələr. Filtr: ?city=Baku
-export async function listWashes(req, res) {
+export async function listWashes(req: Request, res: Response): Promise<void> {
   const { city } = req.query;
   const conditions = [`status = 'ACTIVE'`];
-  const params = [];
+  const params: unknown[] = [];
 
-  if (city) {
+  if (typeof city === "string" && city !== "") {
     params.push(city);
     conditions.push(`lower(city) = lower($${params.length})`);
   }
@@ -18,19 +19,20 @@ export async function listWashes(req, res) {
   res.json(result.rows);
 }
 
-export async function getWash(req, res) {
+export async function getWash(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const result = await pool.query(`SELECT ${COLUMNS} FROM washes WHERE id = $1`, [id]);
   const wash = result.rows[0];
 
   if (!wash) {
-    return res.status(404).json({ error: "Wash not found" });
+    res.status(404).json({ error: "Wash not found" });
+    return;
   }
 
   res.json(wash);
 }
 
-export async function createWash(req, res) {
+export async function createWash(req: Request, res: Response): Promise<void> {
   const { name, city, address, boxCount, status = "PENDING" } = req.body;
 
   const result = await pool.query(
@@ -43,13 +45,14 @@ export async function createWash(req, res) {
   res.status(201).json(result.rows[0]);
 }
 
-export async function updateWash(req, res) {
+export async function updateWash(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const found = await pool.query(`SELECT ${COLUMNS} FROM washes WHERE id = $1`, [id]);
   const old = found.rows[0];
 
   if (!old) {
-    return res.status(404).json({ error: "Wash not found" });
+    res.status(404).json({ error: "Wash not found" });
+    return;
   }
 
   const wash = { ...old, ...req.body };
@@ -65,12 +68,13 @@ export async function updateWash(req, res) {
   res.json(result.rows[0]);
 }
 
-export async function deleteWash(req, res) {
+export async function deleteWash(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const result = await pool.query("DELETE FROM washes WHERE id = $1", [id]);
 
   if (result.rowCount === 0) {
-    return res.status(404).json({ error: "Wash not found" });
+    res.status(404).json({ error: "Wash not found" });
+    return;
   }
 
   res.status(204).end();

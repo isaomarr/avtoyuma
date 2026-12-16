@@ -1,8 +1,10 @@
+import type { NextFunction, Request, Response } from "express";
+
 const STATUSES = ["PENDING", "ACTIVE", "BLOCKED"];
 
-export function validateWashPatch(req, res, next) {
+export function validateWashPatch(req: Request, res: Response, next: NextFunction): void {
   const { name, city, address, boxCount, status } = req.body;
-  const errors = [];
+  const errors: string[] = [];
 
   if (Object.keys(req.body).length === 0) {
     errors.push("body must contain at least one field");
@@ -29,7 +31,8 @@ export function validateWashPatch(req, res, next) {
   }
 
   if (errors.length > 0) {
-    return res.status(400).json({ error: "Validation failed", details: errors });
+    res.status(400).json({ error: "Validation failed", details: errors });
+    return;
   }
 
   next();

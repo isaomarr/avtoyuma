@@ -1,3 +1,5 @@
+import type { Request, Response } from "express";
+import { DatabaseError } from "pg";
 import { pool } from "../db/pool.js";
 
 const COLUMNS = `id, wash_id AS "washId", box, starts_at AS "startsAt",
@@ -6,22 +8,28 @@ const COLUMNS = `id, wash_id AS "washId", box, starts_at AS "startsAt",
 // Postgres-in "unique violation" kodu: bookings_one_car_per_slot index-i pozuldu.
 const UNIQUE_VIOLATION = "23505";
 
+function isSlotTaken(error: unknown): boolean {
+  return error instanceof DatabaseError && error.code === UNIQUE_VIOLATION;
+}
+
 // GET /washes/:id/bookings — məntəqənin rezervləri. Filtr: ?date=2026-12-12
-export async function listWashBookings(req, res) {
+export async function listWashBookings(req: Request, res: Response): Promise<void> {
   const washId = Number(req.params.id);
   const { date } = req.query;
 
   const wash = await pool.query("SELECT id FROM washes WHERE id = $1", [washId]);
   if (wash.rowCount === 0) {
-    return res.status(404).json({ error: "Wash not found" });
+    res.status(404).json({ error: "Wash not found" });
+    return;
   }
 
   const conditions = ["wash_id = $1"];
-  const params = [washId];
+  const params: unknown[] = [washId];
 
-  if (date) {
-    if (Number.isNaN(Date.parse(date))) {
-      return res.status(400).json({ error: "date must be a valid date (YYYY-MM-DD)" });
+  if (date !== undefined) {
+    if (typeof date !== "string" || Number.isNaN(Date.parse(date))) {
+      res.status(400).json({ error: "date must be a valid date (YYYY-MM-DD)" });
+      return;
     }
     params.push(date);
     conditions.push(`starts_at::date = $${params.length}::date`);
@@ -33,7 +41,7 @@ export async function listWashBookings(req, res) {
 }
 
 // POST /washes/:id/bookings — saatı rezerv edir. Tutulubsa 409.
-export async function createBooking(req, res) {
+export async function createBooking(req: Request, res: Response): Promise<void> {
   const washId = Number(req.params.id);
   const { box, startsAt, carPlate, service, price } = req.body;
 
@@ -44,15 +52,18 @@ export async function createBooking(req, res) {
   const wash = found.rows[0];
 
   if (!wash) {
-    return res.status(404).json({ error: "Wash not found" });
+    res.status(404).json({ error: "Wash not found" });
+    return;
   }
 
   if (wash.status !== "ACTIVE") {
-    return res.status(400).json({ error: "Wash is not accepting bookings" });
+    res.status(400).json({ error: "Wash is not accepting bookings" });
+    return;
   }
 
   if (box > wash.boxCount) {
-    return res.status(400).json({ error: `box must be between 1 and ${wash.boxCount}` });
+    res.status(400).json({ error: `box must be between 1 and ${wash.boxCount}` });
+    return;
   }
 
   try {
@@ -64,27 +75,29 @@ export async function createBooking(req, res) {
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    if (error.code === UNIQUE_VIOLATION) {
-      return res.status(409).json({ error: "This slot is already booked" });
+    if (isSlotTaken(error)) {
+      res.status(409).json({ error: "This slot is already booked" });
+      return;
     }
     throw error;
   }
 }
 
-export async function getBooking(req, res) {
+export async function getBooking(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const result = await pool.query(`SELECT ${COLUMNS} FROM bookings WHERE id = $1`, [id]);
   const booking = result.rows[0];
 
   if (!booking) {
-    return res.status(404).json({ error: "Booking not found" });
+    res.status(404).json({ error: "Booking not found" });
+    return;
   }
 
   res.json(booking);
 }
 
 // PATCH /bookings/:id — statusu dəyişir (PAID, COMPLETED, CANCELLED...).
-export async function updateBookingStatus(req, res) {
+export async function updateBookingStatus(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const { status } = req.body;
 
@@ -95,25 +108,28 @@ export async function updateBookingStatus(req, res) {
     );
 
     if (result.rowCount === 0) {
-      return res.status(404).json({ error: "Booking not found" });
+      res.status(404).json({ error: "Booking not found" });
+      return;
     }
 
     res.json(result.rows[0]);
   } catch (error) {
     // Ləğv olunmuş rezervi geri qaytarmaq istəyirlər, amma saatı artıq başqası tutub.
-    if (error.code === UNIQUE_VIOLATION) {
-      return res.status(409).json({ error: "This slot is already booked" });
+    if (isSlotTaken(error)) {
+      res.status(409).json({ error: "This slot is already booked" });
+      return;
     }
     throw error;
   }
 }
 
-export async function deleteBooking(req, res) {
+export async function deleteBooking(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const result = await pool.query("DELETE FROM bookings WHERE id = $1", [id]);
 
   if (result.rowCount === 0) {
-    return res.status(404).json({ error: "Booking not found" });
+    res.status(404).json({ error: "Booking not found" });
+    return;
   }
 
   res.status(204).end();
