@@ -38,19 +38,23 @@ DB portu **5434**, API portu **3001** — EventHub (5432, 3000) və Windows-dak�
 src/
   app.ts                       — Express app, router-lər, middleware sırası
   db/pool.ts                   — Postgres Pool (.env → DATABASE_URL)
-  routes/washesRouter.ts       — /washes və /washes/:id/bookings
-  routes/bookingsRouter.ts     — /bookings/:id
-  controllers/washesController.ts
-  controllers/bookingsController.ts
-  middleware/logger.ts         — hər request-i consola yazır
-  middleware/validateId.ts     — /:id rəqəm deyilsə 400
-  middleware/validateWash.ts        — POST /washes body-si
-  middleware/validateWashPatch.ts   — PATCH /washes/:id body-si
-  middleware/validateBooking.ts     — POST /washes/:id/bookings body-si
-  middleware/validateBookingPatch.ts — PATCH /bookings/:id body-si
-  middleware/notFound.ts       — olmayan route → 404
-  middleware/errorHandler.ts   — səhv JSON → 400, qalan xətalar → 500
-  types/wash.ts, booking.ts    — API cavablarının tipləri
+  routes/                      — URL + method → controller
+    washesRouter.ts            — /washes və /washes/:id/bookings
+    bookingsRouter.ts          — /bookings/:id
+    meRouter.ts                — /me
+  controllers/                 — HTTP: req oxuyur, status + JSON. SQL bilmir
+  services/                    — qaydalar: default status, PATCH merge, slot yoxlaması. req/res/SQL bilmir
+  repositories/                — yalnız SQL. Tapılmadı → null, DELETE → boolean
+  middleware/
+    logger.ts                  — hər request-i consola yazır
+    fakeUser.ts                — x-user-id header → req.user (saxta auth, Dərs 22-də JWT)
+    validateId.ts              — /:id rəqəm deyilsə 400
+    validateWash.ts, validateWashPatch.ts, validateBooking.ts, validateBookingPatch.ts
+    notFound.ts                — olmayan route → 404
+    errorHandler.ts            — səhv JSON → 400, qalan xətalar → 500
+  types/
+    wash.ts, booking.ts        — API cavablarının tipləri
+    auth.ts, express.d.ts      — AuthUser və Request.user (declaration merging)
 db/
   schema.sql                   — washes, bookings + slot qaydası (unique index)
   seed.sql                     — 4 məntəqə, 5 rezerv
@@ -67,7 +71,7 @@ check-crud.mjs                 — Checkpoint 1
 
 | Method | URL | Uğur | Xətalar |
 |---|---|---|---|
-| GET | /washes?city=Baku | 200 | — |
+| GET | /washes?city=Baku&status=PENDING | 200 | 400 |
 | POST | /washes | 201 | 400 |
 | GET | /washes/:id | 200 | 400, 404 |
 | PATCH | /washes/:id | 200 | 400, 404 |
@@ -77,6 +81,7 @@ check-crud.mjs                 — Checkpoint 1
 | GET | /bookings/:id | 200 | 400, 404 |
 | PATCH | /bookings/:id | 200 | 400, 404, 409 |
 | DELETE | /bookings/:id | 204 | 400, 404 |
+| GET | /me (header `x-user-id`) | 200 | 401 |
 
 Slot qaydası: eyni məntəqə + boks + vaxt üçün ikinci aktiv rezerv **409** qaytarır (DB-də `bookings_one_car_per_slot` unique index-i).
-Rollar (401/403), `/services` və `/me/...` hələ yoxdur — auth dərsindən sonra əlavə olunacaq.
+Rollar (403), `/services` və `/me/bookings` hələ yoxdur — auth dərsindən sonra əlavə olunacaq.

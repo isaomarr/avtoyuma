@@ -1,0 +1,31 @@
+// washesService — qaydalar. req, res, SQL bilmir.
+import * as washesRepository from "../repositories/washesRepository.js";
+import type { WashFilters } from "../repositories/washesRepository.js";
+import type { CreateWashInput, UpdateWashInput, Wash } from "../types/wash.js";
+
+// Siyahıda default olaraq yalnız ACTIVE məntəqələr (admin təsdiqləməyənlər görünmür)
+export async function listWashes(filters: WashFilters): Promise<Wash[]> {
+  return washesRepository.findAll({ ...filters, status: filters.status ?? "ACTIVE" });
+}
+
+export async function getWash(id: number): Promise<Wash | null> {
+  return washesRepository.findById(id);
+}
+
+// Yeni məntəqə status göndərilməyibsə PENDING yaranır
+export async function createWash(input: CreateWashInput): Promise<Wash> {
+  return washesRepository.insert({ ...input, status: input.status ?? "PENDING" });
+}
+
+// PATCH: köhnə + göndərilən sahələr. id dəyişmir
+export async function updateWash(id: number, changes: UpdateWashInput): Promise<Wash | null> {
+  const old = await washesRepository.findById(id);
+  if (old === null) {
+    return null;
+  }
+  return washesRepository.update({ ...old, ...changes, id });
+}
+
+export async function deleteWash(id: number): Promise<boolean> {
+  return washesRepository.remove(id);
+}

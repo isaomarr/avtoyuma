@@ -1,30 +1,34 @@
+// washesController — HTTP: req oxuyur, status + JSON yazır. SQL bilmir.
 import type { Request, Response } from "express";
-import { pool } from "../db/pool.js";
+import * as washesService from "../services/washesService.js";
+import type { WashStatus } from "../types/wash.js";
 
-const COLUMNS = `id, name, city, address, box_count AS "boxCount", status`;
+const STATUSES: WashStatus[] = ["PENDING", "ACTIVE", "BLOCKED"];
 
-// GET /washes — yalnız ACTIVE məntəqələr. Filtr: ?city=Baku
+function isWashStatus(value: unknown): value is WashStatus {
+  return typeof value === "string" && STATUSES.includes(value as WashStatus);
+}
+
+// GET /washes — default ACTIVE. Filtrlər: ?city=Baku, ?status=PENDING
 export async function listWashes(req: Request, res: Response): Promise<void> {
-  const { city } = req.query;
-  const conditions = [`status = 'ACTIVE'`];
-  const params: unknown[] = [];
+  const { city, status } = req.query;
 
-  if (typeof city === "string" && city !== "") {
-    params.push(city);
-    conditions.push(`lower(city) = lower($${params.length})`);
+  if (status !== undefined && !isWashStatus(status)) {
+    res.status(400).json({ error: `status must be one of: ${STATUSES.join(", ")}` });
+    return;
   }
 
-  const sql = `SELECT ${COLUMNS} FROM washes WHERE ${conditions.join(" AND ")} ORDER BY id`;
-  const result = await pool.query(sql, params);
-  res.json(result.rows);
+  const washes = await washesService.listWashes({
+    city: typeof city === "string" && city !== "" ? city : undefined,
+    status,
+  });
+  res.json(washes);
 }
 
 export async function getWash(req: Request, res: Response): Promise<void> {
-  const id = Number(req.params.id);
-  const result = await pool.query(`SELECT ${COLUMNS} FROM washes WHERE id = $1`, [id]);
-  const wash = result.rows[0];
+  const wash = await washesService.getWash(Number(req.params.id));
 
-  if (!wash) {
+  if (wash === null) {
     res.status(404).json({ error: "Wash not found" });
     return;
   }
@@ -33,46 +37,28 @@ export async function getWash(req: Request, res: Response): Promise<void> {
 }
 
 export async function createWash(req: Request, res: Response): Promise<void> {
-  const { name, city, address, boxCount, status = "PENDING" } = req.body;
-
-  const result = await pool.query(
-    `INSERT INTO washes (name, city, address, box_count, status)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING ${COLUMNS}`,
-    [name, city, address, boxCount, status]
-  );
-
-  res.status(201).json(result.rows[0]);
+  const { name, city, address, boxCount, status } = req.body;
+  const wash = await washesService.createWash({ name, city, address, boxCount, status });
+  res.status(201).json(wash);
 }
 
 export async function updateWash(req: Request, res: Response): Promise<void> {
-  const id = Number(req.params.id);
-  const found = await pool.query(`SELECT ${COLUMNS} FROM washes WHERE id = $1`, [id]);
-  const old = found.rows[0];
+  // Yalnız göndərilən sahələr — destructuring etsək, göndərilməyənlər undefined olub köhnəni silərdi.
+  // Artıq sahələr (id, isAdmin...) zərərsizdir: UPDATE yalnız 5 sütunu yazır, id-ni service qoruyur.
+  const wash = await washesService.updateWash(Number(req.params.id), req.body);
 
-  if (!old) {
+  if (wash === null) {
     res.status(404).json({ error: "Wash not found" });
     return;
   }
 
-  const wash = { ...old, ...req.body };
-
-  const result = await pool.query(
-    `UPDATE washes
-     SET name = $1, city = $2, address = $3, box_count = $4, status = $5
-     WHERE id = $6
-     RETURNING ${COLUMNS}`,
-    [wash.name, wash.city, wash.address, wash.boxCount, wash.status, id]
-  );
-
-  res.json(result.rows[0]);
+  res.json(wash);
 }
 
 export async function deleteWash(req: Request, res: Response): Promise<void> {
-  const id = Number(req.params.id);
-  const result = await pool.query("DELETE FROM washes WHERE id = $1", [id]);
+  const deleted = await washesService.deleteWash(Number(req.params.id));
 
-  if (result.rowCount === 0) {
+  if (!deleted) {
     res.status(404).json({ error: "Wash not found" });
     return;
   }
