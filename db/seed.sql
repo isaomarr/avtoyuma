@@ -1,11 +1,13 @@
--- Avtoyuma · 4 məntəqə, 5 rezerv. id-ni DB verir (bu sırayla).
+-- Avtoyuma · 4 wash, 5 booking. id-ni DB verir (bu sırayla).
+-- Wash 4 (Sumgayit Pro) — PENDING, rezervi yoxdur.
 INSERT INTO washes (name, city, address, box_count, status)
 VALUES
-  ('Yuma 28',      'Baku',     'Nərimanov r., Təbriz küç. 5',        2, 'ACTIVE'),
-  ('Clean Car',    'Baku',     'Yasamal r., Şərifzadə küç. 12',      3, 'ACTIVE'),
-  ('Ganja Wash',   'Ganja',    'Atatürk pr. 40',                      2, 'ACTIVE'),
-  ('Sumqayıt Pro', 'Sumgayit', '9-cu mkr., Sülh küç. 3',              1, 'PENDING');
+  ('Yuma 28',      'Baku',     'Narimanov, Tabriz str. 5',     2, 'ACTIVE'),
+  ('Clean Car',    'Baku',     'Yasamal, Sharifzade str. 12',  3, 'ACTIVE'),
+  ('Ganja Wash',   'Ganja',    'Ataturk ave. 40',              2, 'ACTIVE'),
+  ('Sumgayit Pro', 'Sumgayit', '9th district, Sulh str. 3',    1, 'PENDING');
 
+-- Booking 3 — CANCELLED: o saat (wash 1, box 1, 08:00) boşdur.
 INSERT INTO bookings (wash_id, box, starts_at, car_plate, service, price, status)
 VALUES
   (1, 1, '2026-12-12T07:00:00.000Z', '10-AB-123', 'FULL',     25, 'PAID'),
