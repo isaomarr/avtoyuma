@@ -16,7 +16,7 @@ npm run db:reset            # cədvəlləri yaradır və seed data yazır
 npm run dev                 # http://localhost:3001
 ```
 
-DB portu **5433**, API portu **3001** — EventHub (5432, 3000) ilə eyni anda işləyə bilsin.
+DB portu **5434**, API portu **3001** — EventHub (5432, 3000) və Windows-dakı Postgres (5433) ilə toqquşmasın.
 
 ## Komandalar
 
