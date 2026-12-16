@@ -21,10 +21,4 @@ export interface CreateWashInput {
 }
 
 // PATCH /washes/:id body-si — hamısı optional
-export interface UpdateWashInput {
-  name?: string;
-  city?: string;
-  address?: string;
-  boxCount?: number;
-  status?: WashStatus;
-}
+export type UpdateWashInput = Partial<CreateWashInput>;

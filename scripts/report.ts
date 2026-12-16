@@ -2,14 +2,7 @@
 // Server açıq olmalıdır (npm run dev). İşlətmək: npm run report
 
 import type { Wash } from "../src/types/wash.js";
-
-const API_URL = "http://localhost:3001";
-
-async function fetchWashes(): Promise<Wash[]> {
-  const res = await fetch(`${API_URL}/washes`);
-  const washes: Wash[] = await res.json();
-  return washes;
-}
+import { listWashes } from "./washesApi.js";
 
 // Bütün məntəqələrdə cəmi neçə boks var — eyni anda neçə maşın yuyula bilər
 function totalBoxes(washes: Wash[]): number {
@@ -37,7 +30,7 @@ function averageBoxes(washes: Wash[]): number {
   return totalBoxes(washes) / washes.length;
 }
 
-const washes = await fetchWashes();
+const washes = await listWashes();
 
 console.log(`Avtoyuma report · ${washes.length} washes`);
 console.log(`Total boxes: ${totalBoxes(washes)}`);
