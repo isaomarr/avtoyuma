@@ -26,6 +26,15 @@ export async function updateWash(id: number, changes: UpdateWashInput): Promise<
   return washesRepository.update({ ...old, ...changes, id });
 }
 
-export async function deleteWash(id: number): Promise<boolean> {
-  return washesRepository.remove(id);
+// Rezervi olan məntəqə silinmir — DB-nin FK-sı buna icazə vermir
+export async function deleteWash(id: number): Promise<"DELETED" | "NOT_FOUND" | "HAS_BOOKINGS"> {
+  try {
+    const deleted = await washesRepository.remove(id);
+    return deleted ? "DELETED" : "NOT_FOUND";
+  } catch (error) {
+    if (error instanceof washesRepository.WashHasBookingsError) {
+      return "HAS_BOOKINGS";
+    }
+    throw error;
+  }
 }

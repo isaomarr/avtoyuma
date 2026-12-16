@@ -56,10 +56,15 @@ export async function updateWash(req: Request, res: Response): Promise<void> {
 }
 
 export async function deleteWash(req: Request, res: Response): Promise<void> {
-  const deleted = await washesService.deleteWash(Number(req.params.id));
+  const result = await washesService.deleteWash(Number(req.params.id));
 
-  if (!deleted) {
+  if (result === "NOT_FOUND") {
     res.status(404).json({ error: "Wash not found" });
+    return;
+  }
+
+  if (result === "HAS_BOOKINGS") {
+    res.status(409).json({ error: "Wash has bookings and cannot be deleted" });
     return;
   }
 

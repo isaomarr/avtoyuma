@@ -1,5 +1,6 @@
 -- Avtoyuma · washes və bookings cədvəlləri
 -- Hər işə salanda cədvəllər sıfırdan yaranır — içindəki data silinir.
+-- Silmək: əvvəl child (bookings), sonra parent (washes). Yaratmaq: tərsinə.
 DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS washes;
 
@@ -15,9 +16,11 @@ CREATE TABLE washes (
 );
 
 -- Rezerv: hansı məntəqə, hansı boks, hansı vaxt, hansı maşın.
+-- 1:N — bir məntəqənin çox rezervi var. FK «çox» tərəfdə: wash_id → washes(id).
+-- DB rədd edir: olmayan məntəqəyə rezerv, rezervi olan məntəqəni silmək.
 CREATE TABLE bookings (
   id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  wash_id    integer       NOT NULL REFERENCES washes(id) ON DELETE CASCADE,
+  wash_id    integer       NOT NULL REFERENCES washes(id),
   box        integer       NOT NULL CHECK (box > 0),
   starts_at  timestamptz   NOT NULL,
   car_plate  text          NOT NULL,

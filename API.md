@@ -15,7 +15,7 @@ Resurslar:
 | POST | /washes | Yeni məntəqə yaradır | OWNER | 201 | 400, 401, 403 |
 | GET | /washes/:id | Bir məntəqə | hər kəs | 200 | 404 |
 | PATCH | /washes/:id | Məntəqəni düzəldir (ad, ünvan, iş saatı) | məntəqənin sahibi | 200 | 400, 401, 403, 404 |
-| DELETE | /washes/:id | Məntəqəni silir | məntəqənin sahibi, ADMIN | 204 | 401, 403, 404 |
+| DELETE | /washes/:id | Məntəqəni silir (rezervi yoxdursa) | məntəqənin sahibi, ADMIN | 204 | 401, 403, 404, 409 |
 | PATCH | /washes/:id/approval | Məntəqəni təsdiqləyir / bloklayır | ADMIN | 200 | 400, 401, 403, 404 |
 
 ## Xidmətlər (məntəqənin içində)

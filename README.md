@@ -56,9 +56,11 @@ src/
     wash.ts, booking.ts        — API cavablarının tipləri
     auth.ts, express.d.ts      — AuthUser və Request.user (declaration merging)
 db/
-  schema.sql                   — washes, bookings + slot qaydası (unique index)
+  schema.sql                   — washes (parent) → bookings (child), 1:N, FK + slot qaydası (unique index)
   seed.sql                     — 4 məntəqə, 5 rezerv
   queries.sql                  — Dərs 8 SELECT/INSERT/UPDATE/DELETE
+  joins.sql                    — Dərs 15 INNER JOIN, LEFT JOIN + GROUP BY + COUNT
+  fk-check.sql                 — FK yoxlaması: ikisi də xəta verməlidir
 scripts/
   washesApi.ts                 — request<T>: bütün API request-ləri
   repository.ts                — Repository<T extends { id: number }>
@@ -75,7 +77,7 @@ check-crud.mjs                 — Checkpoint 1
 | POST | /washes | 201 | 400 |
 | GET | /washes/:id | 200 | 400, 404 |
 | PATCH | /washes/:id | 200 | 400, 404 |
-| DELETE | /washes/:id | 204 | 400, 404 |
+| DELETE | /washes/:id | 204 | 400, 404, 409 (rezervi var) |
 | GET | /washes/:id/bookings?date=2026-12-12 | 200 | 400, 404 |
 | POST | /washes/:id/bookings | 201 | 400, 404, **409** |
 | GET | /bookings/:id | 200 | 400, 404 |

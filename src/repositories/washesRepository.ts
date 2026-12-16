@@ -1,8 +1,18 @@
 // washesRepository — yalnız SQL. req, res, status kodu bilmir.
+import { DatabaseError } from "pg";
 import { pool } from "../db/pool.js";
 import type { Wash, WashStatus } from "../types/wash.js";
 
 const COLUMNS = `id, name, city, address, box_count AS "boxCount", status`;
+
+// Postgres-in "foreign key violation" kodu: məntəqənin rezervləri var (bookings.wash_id)
+const FOREIGN_KEY_VIOLATION = "23503";
+
+export class WashHasBookingsError extends Error {
+  constructor() {
+    super("Wash has bookings");
+  }
+}
 
 export interface WashFilters {
   city?: string;
@@ -55,6 +65,13 @@ export async function update(wash: Wash): Promise<Wash> {
 }
 
 export async function remove(id: number): Promise<boolean> {
-  const result = await pool.query("DELETE FROM washes WHERE id = $1", [id]);
-  return result.rowCount === 1;
+  try {
+    const result = await pool.query("DELETE FROM washes WHERE id = $1", [id]);
+    return result.rowCount === 1;
+  } catch (error) {
+    if (error instanceof DatabaseError && error.code === FOREIGN_KEY_VIOLATION) {
+      throw new WashHasBookingsError();
+    }
+    throw error;
+  }
 }
