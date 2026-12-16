@@ -10,6 +10,7 @@
     "dev": "node --env-file=.env --watch src/app.js",
     "start": "node --env-file=.env src/app.js",
     "typecheck": "tsc --noEmit",
+    "report": "tsx scripts/report.ts",
     "db:psql": "docker compose exec db psql -U avtoyuma -d avtoyuma",
     "db:reset": "docker compose exec db psql -U avtoyuma -d avtoyuma -f /db/schema.sql -f /db/seed.sql"
   },
