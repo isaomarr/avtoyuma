@@ -78,9 +78,9 @@ check-crud.mjs                 — Checkpoint 1
 | GET | /washes/:id | 200 | 400, 404 |
 | PATCH | /washes/:id | 200 | 400, 404 |
 | DELETE | /washes/:id | 204 | 400, 404, 409 (rezervi var) |
-| GET | /washes/:id/bookings?date=2026-12-12 | 200 | 400, 404 |
+| GET | /washes/:id/bookings?date=2026-12-12 (hər rezerv məntəqəsi ilə) | 200 | 400, 404 |
 | POST | /washes/:id/bookings | 201 | 400, 404, **409** |
-| GET | /bookings/:id | 200 | 400, 404 |
+| GET | /bookings/:id (məntəqəsi ilə) | 200 | 400, 404 |
 | PATCH | /bookings/:id | 200 | 400, 404, 409 |
 | DELETE | /bookings/:id | 204 | 400, 404 |
 | GET | /me (header `x-user-id`) | 200 | 401 |

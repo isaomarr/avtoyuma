@@ -14,6 +14,14 @@ export interface Booking {
   status: BookingStatus;
 }
 
+// GET /bookings/:id və GET /washes/:id/bookings — rezerv məntəqəsi ilə (JOIN)
+export interface BookingWithWash extends Booking {
+  wash: {
+    id: number;
+    name: string;
+  };
+}
+
 // POST /washes/:id/bookings body-si — washId URL-dən gəlir, status default PENDING
 export interface CreateBookingInput {
   box: number;

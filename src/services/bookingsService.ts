@@ -2,7 +2,12 @@
 import * as bookingsRepository from "../repositories/bookingsRepository.js";
 import * as washesRepository from "../repositories/washesRepository.js";
 import { SlotTakenError } from "../repositories/bookingsRepository.js";
-import type { Booking, BookingStatus, CreateBookingInput } from "../types/booking.js";
+import type {
+  Booking,
+  BookingStatus,
+  BookingWithWash,
+  CreateBookingInput,
+} from "../types/booking.js";
 
 // Nəticə: ya rezerv, ya da niyə olmadı. Status kodunu controller seçir.
 export type BookingResult =
@@ -10,7 +15,10 @@ export type BookingResult =
   | { ok: false; reason: "WASH_NOT_FOUND" | "WASH_NOT_ACTIVE" | "BOX_OUT_OF_RANGE" | "SLOT_TAKEN" | "BOOKING_NOT_FOUND"; boxCount?: number };
 
 // null → məntəqə yoxdur
-export async function listWashBookings(washId: number, date?: string): Promise<Booking[] | null> {
+export async function listWashBookings(
+  washId: number,
+  date?: string
+): Promise<BookingWithWash[] | null> {
   const wash = await washesRepository.findById(washId);
   if (wash === null) {
     return null;
@@ -44,8 +52,8 @@ export async function createBooking(washId: number, input: CreateBookingInput): 
   }
 }
 
-export async function getBooking(id: number): Promise<Booking | null> {
-  return bookingsRepository.findById(id);
+export async function getBooking(id: number): Promise<BookingWithWash | null> {
+  return bookingsRepository.findByIdWithWash(id);
 }
 
 export async function updateBookingStatus(id: number, status: BookingStatus): Promise<BookingResult> {
