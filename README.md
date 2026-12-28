@@ -51,7 +51,7 @@ src/
     meRouter.ts                — /me
   controllers/                 — HTTP: req oxuyur, status + JSON. SQL bilmir
   services/                    — qaydalar: default status, PATCH merge, slot yoxlaması. req/res/SQL bilmir
-  repositories/                — yalnız SQL. Tapılmadı → null, DELETE → boolean
+  repositories/                — baza ilə danışan yeganə qat (Prisma Client; stats — pg). Tapılmadı → null, DELETE → boolean
   middleware/
     logger.ts                  — hər request-i consola yazır
     fakeUser.ts                — x-user-id header → req.user (saxta auth, Dərs 22-də JWT)

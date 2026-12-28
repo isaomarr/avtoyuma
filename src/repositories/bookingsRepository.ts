@@ -1,64 +1,37 @@
-// bookingsRepository — yalnız SQL. req, res, status kodu bilmir.
-// snake_case yalnız bu faylın içindədir: SQL → BookingRow → toBooking() → Booking
-import { DatabaseError } from "pg";
-import { pool } from "../db/pool.js";
-import type {
-  Booking,
-  BookingStatus,
-  BookingWithWash,
-  ServiceType,
-} from "../types/booking.js";
+// bookingsRepository — baza ilə yalnız bu fayl danışır (Prisma Client).
+// req, res, status kodu bilmir. Prisma-nın obyekti → toBooking() → API-nin forması
+import { Prisma } from "../generated/prisma/client.js";
+import type { Booking as BookingModel } from "../generated/prisma/client.js";
+import { prisma } from "../lib/prisma.js";
+import type { Booking, BookingStatus, BookingWithWash } from "../types/booking.js";
 
-// DB-nin sətri — adlar SQL-dəki kimi, tiplər pg-nin verdiyi kimi
-interface BookingRow {
-  id: number;
-  wash_id: number;
-  box: number;
-  starts_at: Date; // timestamptz → Date
-  car_plate: string;
-  service: ServiceType;
-  price: number; // numeric → number (pool.ts-dəki setTypeParser)
-  status: BookingStatus;
-}
+// Rezervin məntəqəsi — yalnız id və ad. Bir sabit, iki endpoint: by-id və siyahı
+const WITH_WASH = {
+  wash: { select: { id: true, name: true } },
+} satisfies Prisma.BookingInclude;
 
-// JOIN-li sətir: rezerv + məntəqənin adı
-interface BookingWithWashRow extends BookingRow {
-  wash_name: string;
-}
+type BookingWithWashModel = Prisma.BookingGetPayload<{ include: typeof WITH_WASH }>;
 
-function toBooking(row: BookingRow): Booking {
+// Prisma verir: price — Decimal, startsAt — Date. API istəyir: number və ISO mətn
+function toBooking(row: BookingModel): Booking {
   return {
     id: row.id,
-    washId: row.wash_id,
+    washId: row.washId,
     box: row.box,
-    startsAt: row.starts_at.toISOString(),
-    carPlate: row.car_plate,
+    startsAt: row.startsAt.toISOString(),
+    carPlate: row.carPlate,
     service: row.service,
-    price: row.price,
+    price: row.price.toNumber(),
     status: row.status,
   };
 }
 
-function toBookingWithWash(row: BookingWithWashRow): BookingWithWash {
-  return {
-    ...toBooking(row),
-    wash: { id: row.wash_id, name: row.wash_name },
-  };
+function toBookingWithWash(row: BookingWithWashModel): BookingWithWash {
+  return { ...toBooking(row), wash: row.wash };
 }
 
-const COLUMNS = `id, wash_id, box, starts_at, car_plate, service, price, status`;
-
-// Bir SQL sabiti — iki endpoint: GET /bookings/:id və GET /washes/:id/bookings
-const SELECT_WITH_WASH = `
-  SELECT b.id, b.wash_id, b.box, b.starts_at, b.car_plate, b.service, b.price, b.status,
-         w.name AS wash_name
-  FROM bookings b
-  INNER JOIN washes w ON w.id = b.wash_id`;
-
-// Postgres-in "unique violation" kodu: bookings_one_car_per_slot index-i pozuldu.
-const UNIQUE_VIOLATION = "23505";
-
-// Saat artıq tutulub. SQL xətasını service-in başa düşəcəyi dilə çeviririk.
+// Saat artıq tutulub. Prisma-nın P2002 xətasını (unique — bookings_one_car_per_slot)
+// service-in başa düşəcəyi dilə çeviririk.
 export class SlotTakenError extends Error {
   constructor() {
     super("This slot is already booked");
@@ -66,62 +39,75 @@ export class SlotTakenError extends Error {
 }
 
 function toSlotTaken(error: unknown): unknown {
-  if (error instanceof DatabaseError && error.code === UNIQUE_VIOLATION) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     return new SlotTakenError();
   }
   return error;
 }
 
+// "2026-12-12" → həmin günün [00:00, növbəti gün 00:00) aralığı (UTC)
+function dayRange(date: string): { gte: Date; lt: Date } {
+  const day = new Date(date);
+  const start = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()));
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { gte: start, lt: end };
+}
+
 export async function findByWash(washId: number, date?: string): Promise<BookingWithWash[]> {
-  const conditions = ["b.wash_id = $1"];
-  const params: unknown[] = [washId];
-
-  if (date) {
-    params.push(date);
-    conditions.push(`b.starts_at::date = $${params.length}::date`);
-  }
-
-  const result = await pool.query<BookingWithWashRow>(
-    `${SELECT_WITH_WASH} WHERE ${conditions.join(" AND ")} ORDER BY b.starts_at, b.box`,
-    params
-  );
-  return result.rows.map(toBookingWithWash);
+  const rows = await prisma.booking.findMany({
+    where: {
+      washId,
+      startsAt: date === undefined ? undefined : dayRange(date),
+    },
+    include: WITH_WASH,
+    orderBy: [{ startsAt: "asc" }, { box: "asc" }],
+  });
+  return rows.map(toBookingWithWash);
 }
 
 export async function findByIdWithWash(id: number): Promise<BookingWithWash | null> {
-  const result = await pool.query<BookingWithWashRow>(`${SELECT_WITH_WASH} WHERE b.id = $1`, [id]);
-  const row = result.rows[0];
+  const row = await prisma.booking.findUnique({
+    where: { id },
+    include: WITH_WASH,
+  });
   return row ? toBookingWithWash(row) : null;
 }
 
 export async function insert(booking: Omit<Booking, "id" | "status">): Promise<Booking> {
   try {
-    const result = await pool.query<BookingRow>(
-      `INSERT INTO bookings (wash_id, box, starts_at, car_plate, service, price)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING ${COLUMNS}`,
-      [booking.washId, booking.box, booking.startsAt, booking.carPlate, booking.service, booking.price]
-    );
-    return toBooking(result.rows[0]);
+    const row = await prisma.booking.create({
+      data: {
+        box: booking.box,
+        startsAt: new Date(booking.startsAt),
+        carPlate: booking.carPlate,
+        service: booking.service,
+        price: booking.price,
+        // connect: bu id-li məntəqə artıq var, rezervi ona bağla
+        wash: { connect: { id: booking.washId } },
+      },
+    });
+    return toBooking(row);
   } catch (error) {
     throw toSlotTaken(error);
   }
 }
 
+// update() olmayan id-də P2025 atır. updateManyAndReturn isə [] qaytarır → null → 404
 export async function updateStatus(id: number, status: BookingStatus): Promise<Booking | null> {
   try {
-    const result = await pool.query<BookingRow>(
-      `UPDATE bookings SET status = $1 WHERE id = $2 RETURNING ${COLUMNS}`,
-      [status, id]
-    );
-    const row = result.rows[0];
+    const rows = await prisma.booking.updateManyAndReturn({
+      where: { id },
+      data: { status },
+    });
+    const row = rows[0];
     return row ? toBooking(row) : null;
   } catch (error) {
     throw toSlotTaken(error);
   }
 }
 
+// delete() olmayan id-də P2025 atır. deleteMany { count } qaytarır
 export async function remove(id: number): Promise<boolean> {
-  const result = await pool.query("DELETE FROM bookings WHERE id = $1", [id]);
-  return result.rowCount === 1;
+  const result = await prisma.booking.deleteMany({ where: { id } });
+  return result.count === 1;
 }

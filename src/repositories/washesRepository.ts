@@ -1,34 +1,22 @@
-// washesRepository — yalnız SQL. req, res, status kodu bilmir.
-// snake_case yalnız bu faylın içindədir: SQL → WashRow → toWash() → Wash
-import { DatabaseError } from "pg";
+// washesRepository — baza ilə yalnız bu fayl danışır. req, res, status kodu bilmir.
+// CRUD — Prisma Client. Statistika hələ pg ilədir (aggregate SQL).
+import { Prisma } from "../generated/prisma/client.js";
+import type { Wash as WashModel } from "../generated/prisma/client.js";
 import { pool } from "../db/pool.js";
+import { prisma } from "../lib/prisma.js";
 import type { Wash, WashStats, WashStatus } from "../types/wash.js";
 
-// DB-nin sətri — adlar SQL-dəki kimi, tiplər pg-nin verdiyi kimi
-interface WashRow {
-  id: number;
-  name: string;
-  city: string;
-  address: string;
-  box_count: number;
-  status: WashStatus;
-}
-
-function toWash(row: WashRow): Wash {
+// Prisma-nın obyekti → API-nin forması. createdAt cavabda yoxdur — heç kim istəməyib
+function toWash(row: WashModel): Wash {
   return {
     id: row.id,
     name: row.name,
     city: row.city,
     address: row.address,
-    boxCount: row.box_count,
+    boxCount: row.boxCount,
     status: row.status,
   };
 }
-
-const COLUMNS = `id, name, city, address, box_count, status`;
-
-// Postgres-in "foreign key violation" kodu: məntəqənin rezervləri var (bookings.wash_id)
-const FOREIGN_KEY_VIOLATION = "23503";
 
 export class WashHasBookingsError extends Error {
   constructor() {
@@ -41,58 +29,58 @@ export interface WashFilters {
   status?: WashStatus;
 }
 
+// Göndərilməyən filtr undefined-dır — Prisma o şərti yazmır. if, conditions[], $1 lazım deyil
 export async function findAll(filters: WashFilters): Promise<Wash[]> {
-  const conditions: string[] = [];
-  const params: unknown[] = [];
-
-  if (filters.city) {
-    params.push(filters.city);
-    conditions.push(`lower(city) = lower($${params.length})`);
-  }
-
-  if (filters.status) {
-    params.push(filters.status);
-    conditions.push(`status = $${params.length}`);
-  }
-
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-  const result = await pool.query<WashRow>(`SELECT ${COLUMNS} FROM washes ${where} ORDER BY id`, params);
-  return result.rows.map(toWash);
+  const rows = await prisma.wash.findMany({
+    where: {
+      city: filters.city === undefined ? undefined : { equals: filters.city, mode: "insensitive" },
+      status: filters.status,
+    },
+    orderBy: { id: "asc" },
+  });
+  return rows.map(toWash);
 }
 
 export async function findById(id: number): Promise<Wash | null> {
-  const result = await pool.query<WashRow>(`SELECT ${COLUMNS} FROM washes WHERE id = $1`, [id]);
-  const row = result.rows[0];
+  const row = await prisma.wash.findUnique({ where: { id } });
   return row ? toWash(row) : null;
 }
 
 export async function insert(wash: Omit<Wash, "id">): Promise<Wash> {
-  const result = await pool.query<WashRow>(
-    `INSERT INTO washes (name, city, address, box_count, status)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING ${COLUMNS}`,
-    [wash.name, wash.city, wash.address, wash.boxCount, wash.status]
-  );
-  return toWash(result.rows[0]);
+  const row = await prisma.wash.create({
+    data: {
+      name: wash.name,
+      city: wash.city,
+      address: wash.address,
+      boxCount: wash.boxCount,
+      status: wash.status,
+    },
+  });
+  return toWash(row);
 }
 
+// Service əvvəl findById ilə yoxlayır — olmayan id bura gəlmir
 export async function update(wash: Wash): Promise<Wash> {
-  const result = await pool.query<WashRow>(
-    `UPDATE washes
-     SET name = $1, city = $2, address = $3, box_count = $4, status = $5
-     WHERE id = $6
-     RETURNING ${COLUMNS}`,
-    [wash.name, wash.city, wash.address, wash.boxCount, wash.status, wash.id]
-  );
-  return toWash(result.rows[0]);
+  const row = await prisma.wash.update({
+    where: { id: wash.id },
+    data: {
+      name: wash.name,
+      city: wash.city,
+      address: wash.address,
+      boxCount: wash.boxCount,
+      status: wash.status,
+    },
+  });
+  return toWash(row);
 }
 
+// P2003 — foreign key: məntəqənin rezervləri var, baza silməyə qoymur
 export async function remove(id: number): Promise<boolean> {
   try {
-    const result = await pool.query("DELETE FROM washes WHERE id = $1", [id]);
-    return result.rowCount === 1;
+    const result = await prisma.wash.deleteMany({ where: { id } });
+    return result.count === 1;
   } catch (error) {
-    if (error instanceof DatabaseError && error.code === FOREIGN_KEY_VIOLATION) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
       throw new WashHasBookingsError();
     }
     throw error;
