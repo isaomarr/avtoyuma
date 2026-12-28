@@ -22,3 +22,15 @@ export interface CreateWashInput {
 
 // PATCH /washes/:id body-si — hamısı optional
 export type UpdateWashInput = Partial<CreateWashInput>;
+
+// GET /washes/:id/stats cavabı
+export interface WashStats {
+  wash: {
+    id: number;
+    name: string;
+  };
+  bookingCount: number;
+  activeBookingCount: number;
+  revenue: number;
+  amenityCount: number;
+}

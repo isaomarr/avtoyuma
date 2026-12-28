@@ -1,6 +1,8 @@
--- Avtoyuma · washes və bookings cədvəlləri
+-- Avtoyuma · washes, bookings, amenities, wash_amenities cədvəlləri
 -- Hər işə salanda cədvəllər sıfırdan yaranır — içindəki data silinir.
--- Silmək: əvvəl child (bookings), sonra parent (washes). Yaratmaq: tərsinə.
+-- Silmək: əvvəl child (bookings, wash_amenities), sonra parent. Yaratmaq: tərsinə.
+DROP TABLE IF EXISTS wash_amenities;
+DROP TABLE IF EXISTS amenities;
 DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS washes;
 
@@ -37,3 +39,19 @@ CREATE TABLE bookings (
 CREATE UNIQUE INDEX bookings_one_car_per_slot
   ON bookings (wash_id, box, starts_at)
   WHERE status <> 'CANCELLED';
+
+-- İmkan: tozsoran, quruducu, kartla ödəniş... Ad unikaldır.
+CREATE TABLE amenities (
+  id    integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name  text NOT NULL UNIQUE
+);
+
+-- M:N — bir məntəqənin çox imkanı var, bir imkan çox məntəqədə olur.
+-- Junction table: bir sətir — bir (məntəqə, imkan) cütü.
+-- PRIMARY KEY (wash_id, amenity_id): eyni cüt ikinci dəfə yazılmır.
+-- ON DELETE CASCADE: məntəqə silinəndə onun cütləri də silinir (rezervlər isə silməyə qoymur).
+CREATE TABLE wash_amenities (
+  wash_id     integer NOT NULL REFERENCES washes(id) ON DELETE CASCADE,
+  amenity_id  integer NOT NULL REFERENCES amenities(id),
+  PRIMARY KEY (wash_id, amenity_id)
+);

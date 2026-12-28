@@ -657,6 +657,87 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Dərs 17 — M:N və statistika",
+      "item": [
+        {
+          "name": "01 · GET /washes/1/stats → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes/1/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes",
+                "1",
+                "stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 · GET /washes/4/stats — hamısı 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes/4/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes",
+                "4",
+                "stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 · GET /washes/999/stats → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes/999/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes",
+                "999",
+                "stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 · GET /washes/abc/stats → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes/abc/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes",
+                "abc",
+                "stats"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [

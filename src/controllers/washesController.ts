@@ -70,3 +70,15 @@ export async function deleteWash(req: Request, res: Response): Promise<void> {
 
   res.status(204).end();
 }
+
+// GET /washes/:id/stats — rezerv sayı, aktiv rezervlər, gəlir, imkan sayı
+export async function getWashStats(req: Request, res: Response): Promise<void> {
+  const stats = await washesService.getStats(Number(req.params.id));
+
+  if (stats === null) {
+    res.status(404).json({ error: "Wash not found" });
+    return;
+  }
+
+  res.json(stats);
+}

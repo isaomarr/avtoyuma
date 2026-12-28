@@ -2,7 +2,7 @@
 // snake_case yalnız bu faylın içindədir: SQL → WashRow → toWash() → Wash
 import { DatabaseError } from "pg";
 import { pool } from "../db/pool.js";
-import type { Wash, WashStatus } from "../types/wash.js";
+import type { Wash, WashStats, WashStatus } from "../types/wash.js";
 
 // DB-nin sətri — adlar SQL-dəki kimi, tiplər pg-nin verdiyi kimi
 interface WashRow {
@@ -97,4 +97,42 @@ export async function remove(id: number): Promise<boolean> {
     }
     throw error;
   }
+}
+
+// Statistika sətri. COUNT → bigint → pg onu string verir ("3"). SUM(numeric) → number.
+interface WashStatsRow {
+  id: number;
+  name: string;
+  booking_count: string;
+  active_booking_count: string;
+  revenue: number;
+  amenity_count: string;
+}
+
+function toWashStats(row: WashStatsRow): WashStats {
+  return {
+    wash: { id: row.id, name: row.name },
+    bookingCount: Number(row.booking_count),
+    activeBookingCount: Number(row.active_booking_count),
+    revenue: row.revenue,
+    amenityCount: Number(row.amenity_count),
+  };
+}
+
+// İmkanları ayrıca alt-sorğu ilə sayırıq: JOIN etsək, rezerv sətirləri çoxalar və SUM səhv olar
+export async function findStats(id: number): Promise<WashStats | null> {
+  const result = await pool.query<WashStatsRow>(
+    `SELECT w.id, w.name,
+            COUNT(b.id) AS booking_count,
+            COUNT(b.id) FILTER (WHERE b.status <> 'CANCELLED') AS active_booking_count,
+            COALESCE(SUM(b.price) FILTER (WHERE b.status IN ('PAID', 'COMPLETED')), 0) AS revenue,
+            (SELECT COUNT(*) FROM wash_amenities wa WHERE wa.wash_id = w.id) AS amenity_count
+     FROM washes w
+     LEFT JOIN bookings b ON b.wash_id = w.id
+     WHERE w.id = $1
+     GROUP BY w.id, w.name`,
+    [id]
+  );
+  const row = result.rows[0];
+  return row ? toWashStats(row) : null;
 }

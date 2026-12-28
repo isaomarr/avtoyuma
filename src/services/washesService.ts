@@ -1,7 +1,7 @@
 // washesService — qaydalar. req, res, SQL bilmir.
 import * as washesRepository from "../repositories/washesRepository.js";
 import type { WashFilters } from "../repositories/washesRepository.js";
-import type { CreateWashInput, UpdateWashInput, Wash } from "../types/wash.js";
+import type { CreateWashInput, UpdateWashInput, Wash, WashStats } from "../types/wash.js";
 
 // Siyahıda default olaraq yalnız ACTIVE məntəqələr (admin təsdiqləməyənlər görünmür)
 export async function listWashes(filters: WashFilters): Promise<Wash[]> {
@@ -37,4 +37,9 @@ export async function deleteWash(id: number): Promise<"DELETED" | "NOT_FOUND" | 
     }
     throw error;
   }
+}
+
+// null → məntəqə yoxdur
+export async function getStats(id: number): Promise<WashStats | null> {
+  return washesRepository.findStats(id);
 }

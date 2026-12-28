@@ -9,6 +9,7 @@ import {
   createWash,
   updateWash,
   deleteWash,
+  getWashStats,
 } from "../controllers/washesController.js";
 import { listWashBookings, createBooking } from "../controllers/bookingsController.js";
 
@@ -19,6 +20,7 @@ washesRouter.get("/:id", validateId, getWash);
 washesRouter.post("/", validateWash, createWash);
 washesRouter.patch("/:id", validateId, validateWashPatch, updateWash);
 washesRouter.delete("/:id", validateId, deleteWash);
+washesRouter.get("/:id/stats", validateId, getWashStats);
 
 // İç-içə resurs: məntəqənin rezervləri
 washesRouter.get("/:id/bookings", validateId, listWashBookings);
