@@ -1,0 +1,3 @@
+# Prisma migration-ların checksum-u sətir sonlarından asılıdır — həmişə LF
+prisma/migrations/**/*.sql text eol=lf
+prisma/migrations/migration_lock.toml text eol=lf

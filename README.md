@@ -12,7 +12,9 @@ Stack: Node.ts 24 · Express 5 · PostgreSQL 18 (Docker Compose) · `pg` · Type
 npm install
 cp .env.example .env
 docker compose up -d        # Docker Desktop açıq olmalıdır
-npm run db:reset            # cədvəlləri yaradır və seed data yazır
+npx prisma migrate dev      # cədvəlləri migration-lardan yaradır
+npx prisma generate         # src/generated/prisma (Git-də yoxdur)
+npx prisma db seed          # db/seed.sql
 npm run dev                 # http://localhost:3001
 ```
 
@@ -29,7 +31,10 @@ DB portu **5434**, API portu **3001** — EventHub (5432, 3000) və Windows-dak�
 | `npm run report` | `scripts/report.ts` — API-dən hesabat (server açıq olmalıdır) |
 | `npx tsx scripts/find.ts 2` | `Repository<T>` ilə id-yə görə axtarış |
 | `node check-crud.mjs` | Checkpoint 1 — 6 PASS |
-| `npm run db:reset` | `db/schema.sql` + `db/seed.sql` |
+| `npm run db:migrate` | `schema.prisma` dəyişəndən sonra: yeni migration + `prisma generate` (data qalır) |
+| `npm run db:reset` | bazanı sıfırlayır: bütün migration-lar + seed (**data silinir**) |
+| `npx prisma studio` | datanı brauzerdə açır |
+| `npx tsx --env-file=.env scripts/prisma-check.ts` | Prisma Client sınağı: `findMany` + `where` + `select` |
 | `npm run db:psql` | DB-yə psql ilə qoşulur |
 
 ## Quruluş
@@ -38,6 +43,8 @@ DB portu **5434**, API portu **3001** — EventHub (5432, 3000) və Windows-dak�
 src/
   app.ts                       — Express app, router-lər, middleware sırası
   db/pool.ts                   — Postgres Pool (.env → DATABASE_URL)
+  lib/prisma.ts                — PrismaClient (adapter-pg ilə)
+  generated/prisma/            — prisma generate yaradır, Git-ə getmir
   routes/                      — URL + method → controller
     washesRouter.ts            — /washes və /washes/:id/bookings
     bookingsRouter.ts          — /bookings/:id
@@ -55,8 +62,11 @@ src/
   types/
     wash.ts, booking.ts        — API cavablarının tipləri
     auth.ts, express.d.ts      — AuthUser və Request.user (declaration merging)
+prisma/
+  schema.prisma                — bazanın forması: Wash → Booking (1:N), Wash ↔ Amenity (M:N), enum-lar, slot qaydası
+  migrations/                  — init, wash_created_at
+prisma.config.ts               — Prisma CLI konfiqurasiyası (seed əmri də burada)
 db/
-  schema.sql                   — washes → bookings (1:N), washes ↔ amenities (M:N, wash_amenities), slot qaydası
   seed.sql                     — 4 məntəqə, 5 rezerv
   queries.sql                  — Dərs 8 SELECT/INSERT/UPDATE/DELETE
   joins.sql                    — Dərs 15 INNER JOIN, LEFT JOIN + GROUP BY + COUNT

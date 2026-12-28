@@ -1,0 +1,78 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// enum — CHECK (status IN (...)) əvəzinə. Bazada tip, TypeScript-də union.
+enum WashStatus {
+  PENDING
+  ACTIVE
+  BLOCKED
+}
+
+enum ServiceType {
+  EXTERIOR
+  FULL
+  INTERIOR
+}
+
+enum BookingStatus {
+  PENDING
+  PAID
+  COMPLETED
+  CANCELLED
+}
+
+model Wash {
+  id        Int           @id @default(autoincrement())
+  name      String
+  city      String
+  address   String
+  boxCount  Int           @map("box_count")
+  status    WashStatus    @default(ACTIVE)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  bookings  Booking[]
+  amenities WashAmenity[]
+
+  @@map("washes")
+}
+
+model Booking {
+  id       Int           @id @default(autoincrement())
+  washId   Int           @map("wash_id")
+  box      Int
+  startsAt DateTime      @map("starts_at") @db.Timestamptz(3)
+  carPlate String        @map("car_plate")
+  service  ServiceType
+  price    Decimal       @db.Decimal(10, 2)
+  status   BookingStatus @default(PENDING)
+  wash     Wash          @relation(fields: [washId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  // SLOT QAYDASI: eyni məntəqə + boks + vaxt üçün yalnız bir aktiv (ləğv olunmamış) rezerv
+  @@unique([washId, box, startsAt], map: "bookings_one_car_per_slot", where: raw("(status <> 'CANCELLED'::\"BookingStatus\")"))
+  @@map("bookings")
+}
+
+model Amenity {
+  id     Int           @id @default(autoincrement())
+  name   String        @unique
+  washes WashAmenity[]
+
+  @@map("amenities")
+}
+
+// M:N junction: bir sətir — bir (məntəqə, imkan) cütü
+model WashAmenity {
+  washId    Int     @map("wash_id")
+  amenityId Int     @map("amenity_id")
+  wash      Wash    @relation(fields: [washId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([washId, amenityId])
+  @@map("wash_amenities")
+}

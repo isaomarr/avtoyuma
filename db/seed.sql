@@ -1,4 +1,5 @@
 -- Avtoyuma · 4 wash, 5 booking, 5 amenity. id-ni DB verir (bu sırayla).
+-- Cədvəlləri Prisma migration-ları yaradır (prisma/migrations). Bu fayl yalnız data yazır: npx prisma db seed.
 -- Wash 4 (Sumgayit Pro) — PENDING, rezervi yoxdur.
 INSERT INTO washes (name, city, address, box_count, status)
 VALUES
