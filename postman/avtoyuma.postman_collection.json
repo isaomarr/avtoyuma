@@ -45,7 +45,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Shine Auto\",\n  \"city\": \"Baku\",\n  \"address\": \"Khatai, Babek ave. 20\",\n  \"boxCount\": 2,\n  \"status\": \"ACTIVE\"\n}",
+              "raw": "{\n  \"name\": \"Shine Auto\",\n  \"city\": \"Baku\",\n  \"address\": \"Khatai, Babek ave. 20\",\n  \"boxCount\": 2,\n  \"status\": \"ACTIVE\",\n  \"amenities\": [\n    \"vacuum\",\n    \"card_payment\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -733,6 +733,199 @@
                 "abc",
                 "stats"
               ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dərs 20 — Relation-lar API-də",
+      "item": [
+        {
+          "name": "01 · GET /washes — hər məntəqə amenities ilə",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 · GET /washes?amenity=vacuum",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes?amenity=vacuum",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes"
+              ],
+              "query": [
+                {
+                  "key": "amenity",
+                  "value": "vacuum"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 · GET /washes?amenity=cafe → []",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/washes?amenity=cafe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes"
+              ],
+              "query": [
+                {
+                  "key": "amenity",
+                  "value": "cafe"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 · POST /washes amenities ilə → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/washes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Shine Auto\",\n  \"city\": \"Baku\",\n  \"address\": \"Khatai, Babek ave. 20\",\n  \"boxCount\": 2,\n  \"status\": \"ACTIVE\",\n  \"amenities\": [\n    \"vacuum\",\n    \"card_payment\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 · POST /washes amenities təkrar → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/washes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Shine Auto\",\n  \"city\": \"Baku\",\n  \"address\": \"Khatai, Babek ave. 20\",\n  \"boxCount\": 2,\n  \"status\": \"ACTIVE\",\n  \"amenities\": [\n    \"vacuum\",\n    \"vacuum\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 · POST /washes olmayan amenity → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/washes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Shine Auto\",\n  \"city\": \"Baku\",\n  \"address\": \"Khatai, Babek ave. 20\",\n  \"boxCount\": 2,\n  \"status\": \"ACTIVE\",\n  \"amenities\": [\n    \"pool\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 · PATCH /washes/2 amenities → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/washes/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "washes",
+                "2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amenities\": [\n    \"vacuum\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []

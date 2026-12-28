@@ -12,6 +12,7 @@ const CONFIG = {
     address: "Test str. 1",
     boxCount: 2,
     status: "ACTIVE",
+    amenities: ["vacuum"],
   },
   // PATCH üçün bir sahə — dəyəri validBody-dəkindən fərqli olsun
   patchBody: { boxCount: 4 },

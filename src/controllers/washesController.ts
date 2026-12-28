@@ -9,9 +9,9 @@ function isWashStatus(value: unknown): value is WashStatus {
   return typeof value === "string" && STATUSES.includes(value as WashStatus);
 }
 
-// GET /washes — default ACTIVE. Filtrlər: ?city=Baku, ?status=PENDING
+// GET /washes — default ACTIVE. Filtrlər: ?city=Baku, ?status=PENDING, ?amenity=vacuum
 export async function listWashes(req: Request, res: Response): Promise<void> {
-  const { city, status } = req.query;
+  const { city, status, amenity } = req.query;
 
   if (status !== undefined && !isWashStatus(status)) {
     res.status(400).json({ error: `status must be one of: ${STATUSES.join(", ")}` });
@@ -21,6 +21,7 @@ export async function listWashes(req: Request, res: Response): Promise<void> {
   const washes = await washesService.listWashes({
     city: typeof city === "string" && city !== "" ? city : undefined,
     status,
+    amenity: typeof amenity === "string" && amenity !== "" ? amenity : undefined,
   });
   res.json(washes);
 }
@@ -37,8 +38,14 @@ export async function getWash(req: Request, res: Response): Promise<void> {
 }
 
 export async function createWash(req: Request, res: Response): Promise<void> {
-  const { name, city, address, boxCount, status } = req.body;
-  const wash = await washesService.createWash({ name, city, address, boxCount, status });
+  const { name, city, address, boxCount, status, amenities } = req.body;
+  const wash = await washesService.createWash({ name, city, address, boxCount, status, amenities });
+
+  if (wash === "UNKNOWN_AMENITY") {
+    res.status(400).json({ error: "Validation failed", details: ["amenities contains an unknown amenity"] });
+    return;
+  }
+
   res.status(201).json(wash);
 }
 

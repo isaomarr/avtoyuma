@@ -84,10 +84,10 @@ check-crud.mjs                 — Checkpoint 1
 
 | Method | URL | Uğur | Xətalar |
 |---|---|---|---|
-| GET | /washes?city=Baku&status=PENDING | 200 | 400 |
-| POST | /washes | 201 | 400 |
+| GET | /washes?city=Baku&status=PENDING&amenity=vacuum (hər biri `amenities` ilə) | 200 | 400 |
+| POST | /washes (`amenities: ["vacuum"]` — cütlər də yaranır) | 201 | 400 |
 | GET | /washes/:id | 200 | 400, 404 |
-| PATCH | /washes/:id | 200 | 400, 404 |
+| PATCH | /washes/:id (`amenities` dəyişmir → 400) | 200 | 400, 404 |
 | DELETE | /washes/:id | 204 | 400, 404, 409 (rezervi var) |
 | GET | /washes/:id/stats | 200 | 400, 404 |
 | GET | /washes/:id/bookings?date=2026-12-12 (hər rezerv məntəqəsi ilə) | 200 | 400, 404 |

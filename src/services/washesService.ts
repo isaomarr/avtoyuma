@@ -12,9 +12,16 @@ export async function getWash(id: number): Promise<Wash | null> {
   return washesRepository.findById(id);
 }
 
-// Yeni məntəqə status göndərilməyibsə PENDING yaranır
-export async function createWash(input: CreateWashInput): Promise<Wash> {
-  return washesRepository.insert({ ...input, status: input.status ?? "PENDING" });
+// Yeni məntəqə status göndərilməyibsə PENDING yaranır. Olmayan imkan adı → UNKNOWN_AMENITY
+export async function createWash(input: CreateWashInput): Promise<Wash | "UNKNOWN_AMENITY"> {
+  try {
+    return await washesRepository.insert({ ...input, status: input.status ?? "PENDING" });
+  } catch (error) {
+    if (error instanceof washesRepository.UnknownAmenityError) {
+      return "UNKNOWN_AMENITY";
+    }
+    throw error;
+  }
 }
 
 // PATCH: köhnə + göndərilən sahələr. id dəyişmir

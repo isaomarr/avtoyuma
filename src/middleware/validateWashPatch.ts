@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 const STATUSES = ["PENDING", "ACTIVE", "BLOCKED"];
 
 export function validateWashPatch(req: Request, res: Response, next: NextFunction): void {
-  const { name, city, address, boxCount, status } = req.body;
+  const { name, city, address, boxCount, status, amenities } = req.body;
   const errors: string[] = [];
 
   if (Object.keys(req.body).length === 0) {
@@ -28,6 +28,10 @@ export function validateWashPatch(req: Request, res: Response, next: NextFunctio
 
   if (status !== undefined && !STATUSES.includes(status)) {
     errors.push(`status must be one of: ${STATUSES.join(", ")}`);
+  }
+
+  if (amenities !== undefined) {
+    errors.push("amenities cannot be changed with PATCH");
   }
 
   if (errors.length > 0) {
